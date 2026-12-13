@@ -1,0 +1,13 @@
+node_modules/
+data/
+.env
+.env.*
+!.env.example
+Хэрэглэгчдийн нэвтрэх мэдээлэл.xlsx
+deploy/.env
+n8n-data/
+n8n/prod/
+Дээж бүртгэл 2026 он.xlsx
+images.jpeg
+index.html
+.DS_Store

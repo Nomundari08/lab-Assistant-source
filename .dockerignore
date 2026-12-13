@@ -1,0 +1,9 @@
+node_modules
+data
+n8n-data
+.env
+.git
+*.xlsx
+index.html
+deploy
+n8n

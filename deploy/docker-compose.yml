@@ -1,0 +1,60 @@
+# Лаб Ассистент — сервер дээрх бүрэн систем: сайт + n8n + Caddy (автомат HTTPS)
+# Ажиллуулах:  cd deploy && docker compose up -d --build
+# deploy/.env дотор DOMAIN (жишээ: lab.mn) ба ACME_EMAIL-ийг тохируулна.
+services:
+  lab:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TRUST_PROXY: "1"
+      APP_URL: https://lab.${DOMAIN}
+      PUBLIC_API_URL: http://lab:3000            # n8n-ийн агентууд дотоод сүлжээгээр хандана
+      N8N_CHAT_WEBHOOK_URL: http://n8n:5678/webhook/lab-chatbot
+      N8N_NOTIFY_WEBHOOK_URL: http://n8n:5678/webhook/lab-notify
+    volumes:
+      - ../data:/app/data                         # өгөгдлийн сан, шифрийн түлхүүр
+    networks: [internal]
+
+  n8n:
+    image: n8nio/n8n:2.50.9
+    restart: unless-stopped
+    environment:
+      N8N_HOST: n8n.${DOMAIN}
+      N8N_PROTOCOL: https
+      N8N_PORT: "5678"
+      WEBHOOK_URL: https://n8n.${DOMAIN}/
+      N8N_EDITOR_BASE_URL: https://n8n.${DOMAIN}/
+      N8N_PROXY_HOPS: "1"
+      GENERIC_TIMEZONE: Asia/Ulaanbaatar
+      TZ: Asia/Ulaanbaatar
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+    volumes:
+      - ../n8n-data:/home/node/.n8n               # workflow, credential (локал n8n-ээс хуулна)
+      - ../n8n/prod:/workflows:ro                 # серверт зориулсан workflow JSON-ууд
+    networks: [internal]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+    depends_on: [lab, n8n]
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:

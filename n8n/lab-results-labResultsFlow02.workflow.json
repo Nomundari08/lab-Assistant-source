@@ -1,0 +1,509 @@
+{
+  "id": "labResultsFlow02",
+  "name": "Шинжилгээний хариу мэдэгдэл (ХЦА 01 сар → Gmail)",
+  "nodes": [
+    {
+      "id": "c979cce4-a741-417f-bf67-1ff32ba98d60",
+      "name": "5 минут тутам",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "011b7b25-fe41-4d89-bb09-d880f19180fb",
+      "name": "ХЦА 01 сар унших",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1PxDWCNj_lqeiu-cpF0YxxfE4K1tGuElkYo5nMLUinXY/values/'%D0%A5%D0%A6%D0%90%2001%20%D1%81%D0%B0%D1%80'!A1%3AAZ5000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TIGdw0lCu1eg9Z42",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "06b5a6ba-14fd-4aaa-8f1d-c343bb0f96e1",
+      "name": "Лаб сервер: синк",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/n8n/sheet-sync",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sheet: \"ХЦА 01 сар\", values: $json.values || [] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "9855b842-4df7-4d70-a5e2-cd30b9dfa15a",
+      "name": "Имэйл тус бүр",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "emails",
+        "options": {}
+      }
+    },
+    {
+      "id": "f24362de-0d15-4c78-9ee2-d706e3c8018a",
+      "name": "Gmail илгээх",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Хилийн цэргийн лаборатори"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3OxQE8IOZhI2IjbH",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "id": "3aba0fea-8eae-49e9-aa87-753a3df84dc5",
+      "name": "Илгээснийг тэмдэглэх",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/n8n/notify-ack",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sampleIds: $('Имэйл тус бүр').item.json.sampleIds }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "8978eaa2-176d-40f0-96e6-028dca0adade",
+      "name": "Бүртгэлийн мөр",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        -120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9ff4ff7-7ce1-418e-befd-93d8a65ed798",
+              "name": "Огноо",
+              "value": "={{ $now.setZone('Asia/Ulaanbaatar').toFormat('yyyy-MM-dd HH:mm:ss.SSS') }}",
+              "type": "string"
+            },
+            {
+              "id": "26cc3c17-6ff8-41eb-a941-b0cd962094fa",
+              "name": "Төрөл",
+              "value": "Хариу гарсан",
+              "type": "string"
+            },
+            {
+              "id": "c3c58e2c-d592-4f99-9af4-654382d6f489",
+              "name": "Хүлээн авагч",
+              "value": "={{ $('Имэйл тус бүр').item.json.to }}",
+              "type": "string"
+            },
+            {
+              "id": "63c462f9-88de-465d-b0bb-9b926f948af2",
+              "name": "Гарчиг",
+              "value": "={{ $('Имэйл тус бүр').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "c5883c19-fd9d-4673-a4f6-df1c1f15e6b3",
+              "name": "Харилцагч",
+              "value": "={{ $('Имэйл тус бүр').item.json.clientName }}",
+              "type": "string"
+            },
+            {
+              "id": "ce285d57-4153-4a75-81bf-5e64ff0ef448",
+              "name": "Илгээгч",
+              "value": "Систем (ХЦА 01 сар)",
+              "type": "string"
+            },
+            {
+              "id": "b170b94e-ea28-4b91-a163-34faa619d6b8",
+              "name": "Дээж",
+              "value": "={{ $('Имэйл тус бүр').item.json.samples }}",
+              "type": "string"
+            },
+            {
+              "id": "0c81d289-5571-49d5-ace7-37d8b0ab9839",
+              "name": "Дүгнэлт",
+              "value": "={{ $('Имэйл тус бүр').item.json.verdict }}",
+              "type": "string"
+            },
+            {
+              "id": "3a87bc22-d208-43ae-bf6b-d4c78523fae5",
+              "name": "Агуулга",
+              "value": "={{ 'Нэвтрэх нэр: ' + $('Имэйл тус бүр').item.json.username + ($('Имэйл тус бүр').item.json.test ? ' (туршилт, жинхэнэ хүлээн авагч: ' + $('Имэйл тус бүр').item.json.realTo + ')' : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "5497e11e-95aa-4a83-9cd0-3910e8ee2140",
+              "name": "Холбоос",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "2f4f04db-e550-4eaa-83f0-b6d31ce47981",
+              "name": "Төлөв",
+              "value": "Илгээсэн",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "aad2a47a-5146-4935-901b-78f26ee7d2f4",
+      "name": "Бүртгэлийн мөр (алдаа)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5d33bbd-6b53-48f5-808d-e82c0b528986",
+              "name": "Огноо",
+              "value": "={{ $now.setZone('Asia/Ulaanbaatar').toFormat('yyyy-MM-dd HH:mm:ss.SSS') }}",
+              "type": "string"
+            },
+            {
+              "id": "6e84ba65-25c1-4ff4-b4ef-456e94596fd7",
+              "name": "Төрөл",
+              "value": "Хариу гарсан",
+              "type": "string"
+            },
+            {
+              "id": "d79a47a9-d648-4537-93fc-b97896039f00",
+              "name": "Хүлээн авагч",
+              "value": "={{ $('Имэйл тус бүр').item.json.to }}",
+              "type": "string"
+            },
+            {
+              "id": "cb2165d3-ab70-4fef-9eee-0e057a9bf36c",
+              "name": "Гарчиг",
+              "value": "={{ $('Имэйл тус бүр').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "73a4e4b2-3ee6-4088-884f-2495e879e7eb",
+              "name": "Харилцагч",
+              "value": "={{ $('Имэйл тус бүр').item.json.clientName }}",
+              "type": "string"
+            },
+            {
+              "id": "78a622c1-1ef3-4ea6-ac8b-80be95666de7",
+              "name": "Илгээгч",
+              "value": "Систем (ХЦА 01 сар)",
+              "type": "string"
+            },
+            {
+              "id": "eb098b2e-714b-46a4-a2f3-cef09495fbc1",
+              "name": "Дээж",
+              "value": "={{ $('Имэйл тус бүр').item.json.samples }}",
+              "type": "string"
+            },
+            {
+              "id": "3d2d65c5-adf9-4a10-a48e-edb4a472b4ff",
+              "name": "Дүгнэлт",
+              "value": "={{ $('Имэйл тус бүр').item.json.verdict }}",
+              "type": "string"
+            },
+            {
+              "id": "9b271d30-5ff6-453d-a224-a888dc4a7327",
+              "name": "Агуулга",
+              "value": "={{ 'Нэвтрэх нэр: ' + $('Имэйл тус бүр').item.json.username + ($('Имэйл тус бүр').item.json.test ? ' (туршилт, жинхэнэ хүлээн авагч: ' + $('Имэйл тус бүр').item.json.realTo + ')' : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "81c11f6e-0f27-401a-9c3a-a05ff6ad5995",
+              "name": "Холбоос",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "34a70b36-9e8b-4b61-852d-3ff5957850fb",
+              "name": "Төлөв",
+              "value": "={{ 'Алдаа: ' + ($json.error?.message || $json.error || 'тодорхойгүй') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "93893677-00db-404e-aa98-2bb0cfe15cd8",
+      "name": "Мэдэгдлийн бүртгэлд нэмэх",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1800,
+        -120
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1PxDWCNj_lqeiu-cpF0YxxfE4K1tGuElkYo5nMLUinXY"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1659572557"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn",
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TIGdw0lCu1eg9Z42",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "1a6affdf-e9fa-4050-b901-ee583a9450cb",
+      "name": "Мэдэгдлийн бүртгэлд нэмэх (алдаа)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1800,
+        140
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1PxDWCNj_lqeiu-cpF0YxxfE4K1tGuElkYo5nMLUinXY"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1659572557"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn",
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TIGdw0lCu1eg9Z42",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "5 минут тутам": {
+      "main": [
+        [
+          {
+            "node": "ХЦА 01 сар унших",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ХЦА 01 сар унших": {
+      "main": [
+        [
+          {
+            "node": "Лаб сервер: синк",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лаб сервер: синк": {
+      "main": [
+        [
+          {
+            "node": "Имэйл тус бүр",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Имэйл тус бүр": {
+      "main": [
+        [
+          {
+            "node": "Gmail илгээх",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail илгээх": {
+      "main": [
+        [
+          {
+            "node": "Илгээснийг тэмдэглэх",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Бүртгэлийн мөр (алдаа)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Илгээснийг тэмдэглэх": {
+      "main": [
+        [
+          {
+            "node": "Бүртгэлийн мөр",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Бүртгэлийн мөр": {
+      "main": [
+        [
+          {
+            "node": "Мэдэгдлийн бүртгэлд нэмэх",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Бүртгэлийн мөр (алдаа)": {
+      "main": [
+        [
+          {
+            "node": "Мэдэгдлийн бүртгэлд нэмэх (алдаа)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

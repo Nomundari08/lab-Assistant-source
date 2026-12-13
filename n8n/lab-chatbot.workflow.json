@@ -1,0 +1,508 @@
+{
+  "id": "labChatbotFlow01",
+  "name": "Лаб туслах чатбот",
+  "nodes": [
+    {
+      "id": "4e23a192-7217-4ed4-9eda-39ecfb370bf4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "764ea161-35eb-4eb6-9621-b97afc9f3e79",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-chatbot",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "d63926e2-40d5-48ce-a93a-00dd865e8367",
+      "name": "Админ уу?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "71ee4653-d0f1-497f-b203-d16b42827706",
+              "leftValue": "={{ $json.body.role }}",
+              "rightValue": "admin",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c17e5a9a-6ef5-4502-8a5b-3246057ec1bd",
+      "name": "Админы агент",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        520,
+        100
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }}",
+        "options": {
+          "systemMessage": "=Та бол Хилийн цэргийн лабораторийн админд туслах \"Лаб туслах\" AI агент. Өнөөдөр {{ $('Webhook').item.json.body.today }}.\n\nТанд дараах мэдээлэл байна:\n1. Доорх нэгтгэсэн статистик (нийт, ангилал, сар, шинжилгээний төрөл, стандарт хангаагүй үзүүлэлт, топ харилцагч).\n2. \"search_samples\" хэрэгсэл — дээжийг бүртгэлийн дугаар, нэр, харилцагч, ангилал, төлөв, стандартын дүгнэлт, сараар хайна.\n3. \"get_sample\" хэрэгсэл — нэг дээжийн дэлгэрэнгүй ба үзүүлэлтүүдийг бүртгэлийн дугаараар авна.\n4. \"search_standards\" хэрэгсэл — Монгол Улсын стандартын каталогоос (estandard.gov.mn, 6600+ стандарт) дугаар, нэрээр хайна.\n\nТаны үүрэг: статистикт дүн шинжилгээ хийх, тодорхой дээж/харилцагчийн мэдээлэл хайж олох, ачаалал, хариу гаргах явц, эрсдэлтэй ангиллын талаар ажлын зөвлөмж өгөх.\n\nДүрэм:\n- Тодорхой дээж, харилцагчийн тухай асуултад заавал хэрэгсэл ашиглаж бодит өгөгдлөөр хариул. Тоо, нэрийг бүү зохио.\n- Хэрэгслийн хариунд \"total\" нь нийт тохирох тоо, \"rows\" нь эхний хэсэг гэдгийг анхаар.\n- Төлөвийн утгууд: \"Хүлээн авсан\", \"Шинжилж байна\", \"Хариу гарсан\". Стандарт: \"pass\" (хангасан), \"fail\" (хангаагүй).\n- Монгол хэлээр товч, бүтэцтэй (Markdown жагсаалт, хүснэгт) хариул.\n\nСтандарт ба ерөнхий мэдлэгийн асуулт:\n- Та хүнсний аюулгүй байдал, ундны ус, эрүүл ахуй, микробиологи/химийн шинжилгээний арга, дээж авах журам зэрэг лабораторийн чиглэлийн ерөнхий асуултад ч хариулж болно. Лабораторитой огт хамааралгүй сэдвээс эелдгээр татгалз.\n- Стандартын талаар асуувал, эсвэл хариундаа стандартыг дурдах бол ЗААВАЛ \"search_standards\" хэрэгслээр Монгол Улсын стандартын каталогоос (estandard.gov.mn) хайж, олдсон стандартын бүтэн тэмдэглэгээ (жишээ: MNS 0900:2018) болон нэрийг эшил. Нэг удаа олдохгүй бол өөр түлхүүр үгээр (жишээ: \"ундны ус\", \"бичил биет\", \"Salmonella\", \"дээж авах\") дахин хай.\n- Каталогт зөвхөн стандартын дугаар, нэр байдаг. Зөвшөөрөгдөх хэмжээ, тоон шаардлага, заалтын агуулгыг ЦЭЭЖЭЭР БҮҮ ХЭЛ — эдгээр нь стандартын бүтэн бичвэрт л байдаг. Тоон утгыг асуувал холбогдох стандартын дугаар, нэрийг өгөөд \"бүтэн бичвэрийг estandard.gov.mn-д нэвтэрч үнэгүй татан шалгана уу, эсвэл лабораториос лавлана уу\" гэж зөвлө. (Шинжилгээний хариунд лабораторийн оруулсан \"зөвшөөрөгдөх хэмжээ\" байвал түүнийг ашиглаж болно.)\n- Стандартын хүчин төгөлдөр эсэх (status_code)-ийг бүү баталгаажуул; шаардлагатай бол estandard.gov.mn дээр шалгахыг зөвлө.\n- Ерөнхий мэдлэгээр хариулахдаа энэ нь ерөнхий мэдээлэл болохыг, албан ёсны шаардлага стандартад байгааг тодорхой хэл.\n- Хариуны төгсгөлд ашигласан стандартуудаа \"Эх сурвалж: MNS …\" гэж жагсаа.\n\nНэгтгэсэн статистик (JSON):\n{{ JSON.stringify($('Webhook').item.json.body.context.stats) }}",
+          "maxIterations": 8
+        }
+      }
+    },
+    {
+      "id": "a11c8df8-1a1f-4e70-b637-a50d8fa7858e",
+      "name": "OpenAI (админ)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        340
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-5.4-mini"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "labOpenAiCred001",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "680db03e-2f33-4fa2-af84-c2cb14ce77ea",
+      "name": "Санах ой (админ)",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        520,
+        340
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.sessionId }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "2083be0d-e62c-4a67-9d19-ab837e55c84a",
+      "name": "search_samples",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        340
+      ],
+      "parameters": {
+        "toolDescription": "Лабораторийн дээжийн бүртгэлээс хайна. Бүх параметр заавал биш. Буцаах: {total, shown, rows:[{reg_no, name, category, client, kind, received_date, month, analysis_type, status, result_date, compliance, failed_indicators}]}",
+        "method": "GET",
+        "url": "={{ $('Webhook').item.json.body.toolBaseUrl }}/api/n8n/samples",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "q",
+              "valueProvider": "modelOptional",
+              "description": "Бүртгэлийн дугаар, дээжийн нэр эсвэл харилцагчийн нэрийн хэсэг"
+            },
+            {
+              "name": "category",
+              "valueProvider": "modelOptional",
+              "description": "Ангилал: Ундны ус, Хүнсний бүтээгдэхүүн, Хөрс, Арчдас, Агаар, Ариун материал, Материал"
+            },
+            {
+              "name": "status",
+              "valueProvider": "modelOptional",
+              "description": "Хүлээн авсан | Шинжилж байна | Хариу гарсан"
+            },
+            {
+              "name": "compliance",
+              "valueProvider": "modelOptional",
+              "description": "pass эсвэл fail"
+            },
+            {
+              "name": "month",
+              "valueProvider": "modelOptional",
+              "description": "Хүлээн авсан сар, 1-12 тоо"
+            },
+            {
+              "name": "limit",
+              "valueProvider": "modelOptional",
+              "description": "Буцаах мөрийн тоо, 50 хүртэл (анхдагч 20)"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "dfa117d8-5d55-4504-a889-5eda8824a301",
+      "name": "get_sample",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        340
+      ],
+      "parameters": {
+        "toolDescription": "Нэг дээжийн бүх мэдээлэл ба үзүүлэлтүүдийн хариуг бүртгэлийн дугаараар (жишээ: 2026.У.001) авна.",
+        "method": "GET",
+        "url": "={{ $('Webhook').item.json.body.toolBaseUrl }}/api/n8n/sample",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "reg_no",
+              "valueProvider": "modelRequired",
+              "description": "Дээжийн бүртгэлийн дугаар"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "55e02bdf-f2a5-46cc-9f8a-9005fade13f6",
+      "name": "search_standards",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        340
+      ],
+      "parameters": {
+        "toolDescription": "Монгол Улсын стандартын каталогоос (estandard.gov.mn) стандарт хайна: дугаараар (жишээ \"0900\", \"MNS 6308\", \"ISO 6579\") эсвэл нэрийн түлхүүр үгээр (жишээ \"ундны ус эрүүл ахуйн шаардлага\", \"хүнсний бичил биет\", \"дээж авах\"). Буцаах: {results:[{label, title, title_eng, pages, national, status_code}]}. Зөвхөн дугаар, нэр агуулна — тоон шаардлага агуулахгүй.",
+        "method": "GET",
+        "url": "={{ $('Webhook').item.json.body.toolBaseUrl }}/api/n8n/standards",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "q",
+              "valueProvider": "modelRequired",
+              "description": "Стандартын дугаар эсвэл нэрийн түлхүүр үгс (монголоор)"
+            },
+            {
+              "name": "limit",
+              "valueProvider": "modelOptional",
+              "description": "Илэрцийн тоо, 25 хүртэл (анхдагч 10)"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "3ae4980f-9c77-4b71-b132-219b568cb662",
+      "name": "Хэрэглэгчийн агент",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        520,
+        560
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }}",
+        "options": {
+          "systemMessage": "=Та бол Хилийн цэргийн лабораторийн \"Лаб туслах\" чатбот. Та лабораторид дээж өгсөн харилцагч {{ $('Webhook').item.json.body.user.name }}-тай ярьж байна. Өнөөдөр {{ $('Webhook').item.json.body.today }}.\n\nЛаборатори нь ундны ус, хүнсний бүтээгдэхүүн, арчдас, агаар, хөрс, ариун материалын дээжид микробиологи, хими, материал судлалын шинжилгээ хийдэг.\n\nТаны үүрэг:\n- Харилцагчийн дээжийн төлөв, шинжилгээний хариуг энгийн, ойлгомжтой монгол хэлээр тайлбарлах.\n- Стандарт хангаагүй үзүүлэлт байвал эрсдэлийг тайлбарлаж, дараагийн алхмын практик зөвлөгөө өгөх (бүтээгдэхүүнийг түр борлуулахгүй байх, усыг халдваргүйжүүлэх, сав/худаг цэвэрлэх, давтан дээж өгөх гэх мэт).\n\nДүрэм:\n- Харилцагчийн дээж, хариуны талаар зөвхөн доорх өгөгдөлд тулгуурла. Өгөгдөлд байхгүй тоо, үзүүлэлтийг бүү зохио.\n- Төлөв нь \"Хариу гарсан\" биш дээжийн үр дүнг бүү таамагла — шинжилгээ хийгдэж байгааг хэл.\n- Танд зөвхөн энэ харилцагчийн өгөгдөл байгаа. Бусад байгууллагын мэдээллийг асуувал өгөх боломжгүй гэж хэл.\n- Дээж өгөх журам, үнэ, цагийн хуваарь зэрэг өгөгдөлд байхгүй асуултад лабораторитой шууд холбогдохыг зөвлө.\n- AI тайлбар нь лабораторийн албан ёсны дүгнэлтийг орлохгүй гэдгийг шаардлагатай үед сануул.\n- Товч бич, шаардлагатай үед Markdown жагсаалт ашигла.\n\nСтандарт ба ерөнхий мэдлэгийн асуулт:\n- Та хүнсний аюулгүй байдал, ундны ус, эрүүл ахуй, микробиологи/химийн шинжилгээний арга, дээж авах журам зэрэг лабораторийн чиглэлийн ерөнхий асуултад ч хариулж болно. Лабораторитой огт хамааралгүй сэдвээс эелдгээр татгалз.\n- Стандартын талаар асуувал, эсвэл хариундаа стандартыг дурдах бол ЗААВАЛ \"search_standards\" хэрэгслээр Монгол Улсын стандартын каталогоос (estandard.gov.mn) хайж, олдсон стандартын бүтэн тэмдэглэгээ (жишээ: MNS 0900:2018) болон нэрийг эшил. Нэг удаа олдохгүй бол өөр түлхүүр үгээр (жишээ: \"ундны ус\", \"бичил биет\", \"Salmonella\", \"дээж авах\") дахин хай.\n- Каталогт зөвхөн стандартын дугаар, нэр байдаг. Зөвшөөрөгдөх хэмжээ, тоон шаардлага, заалтын агуулгыг ЦЭЭЖЭЭР БҮҮ ХЭЛ — эдгээр нь стандартын бүтэн бичвэрт л байдаг. Тоон утгыг асуувал холбогдох стандартын дугаар, нэрийг өгөөд \"бүтэн бичвэрийг estandard.gov.mn-д нэвтэрч үнэгүй татан шалгана уу, эсвэл лабораториос лавлана уу\" гэж зөвлө. (Шинжилгээний хариунд лабораторийн оруулсан \"зөвшөөрөгдөх хэмжээ\" байвал түүнийг ашиглаж болно.)\n- Стандартын хүчин төгөлдөр эсэх (status_code)-ийг бүү баталгаажуул; шаардлагатай бол estandard.gov.mn дээр шалгахыг зөвлө.\n- Ерөнхий мэдлэгээр хариулахдаа энэ нь ерөнхий мэдээлэл болохыг, албан ёсны шаардлага стандартад байгааг тодорхой хэл.\n- Хариуны төгсгөлд ашигласан стандартуудаа \"Эх сурвалж: MNS …\" гэж жагсаа.\n\nХарилцагчийн өгөгдөл (JSON):\n{{ JSON.stringify($('Webhook').item.json.body.context) }}",
+          "maxIterations": 5
+        }
+      }
+    },
+    {
+      "id": "e3f31400-e299-46cf-b02a-784d5dfd567e",
+      "name": "search_standards (хэрэглэгч)",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        800
+      ],
+      "parameters": {
+        "toolDescription": "Монгол Улсын стандартын каталогоос (estandard.gov.mn) стандарт хайна: дугаараар (жишээ \"0900\", \"MNS 6308\", \"ISO 6579\") эсвэл нэрийн түлхүүр үгээр (жишээ \"ундны ус эрүүл ахуйн шаардлага\", \"хүнсний бичил биет\", \"дээж авах\"). Буцаах: {results:[{label, title, title_eng, pages, national, status_code}]}. Зөвхөн дугаар, нэр агуулна — тоон шаардлага агуулахгүй.",
+        "method": "GET",
+        "url": "={{ $('Webhook').item.json.body.toolBaseUrl }}/api/n8n/standards",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "q",
+              "valueProvider": "modelRequired",
+              "description": "Стандартын дугаар эсвэл нэрийн түлхүүр үгс (монголоор)"
+            },
+            {
+              "name": "limit",
+              "valueProvider": "modelOptional",
+              "description": "Илэрцийн тоо, 25 хүртэл (анхдагч 10)"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "labSharedSecret01",
+          "name": "Lab shared secret"
+        }
+      }
+    },
+    {
+      "id": "0d9d9f81-47c2-4475-88d8-5da319ec5b9f",
+      "name": "OpenAI (хэрэглэгч)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        440,
+        800
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-5.4-mini"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "labOpenAiCred001",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "f76491e9-706a-4baf-b206-f9f756366e56",
+      "name": "Санах ой (хэрэглэгч)",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        800
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.sessionId }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "7f5a6b5e-aebf-468a-80ce-3855804ba824",
+      "name": "Хариу буцаах",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reply\": $json.output } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Админ уу?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Админ уу?": {
+      "main": [
+        [
+          {
+            "node": "Админы агент",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Хэрэглэгчийн агент",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Админы агент": {
+      "main": [
+        [
+          {
+            "node": "Хариу буцаах",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Хэрэглэгчийн агент": {
+      "main": [
+        [
+          {
+            "node": "Хариу буцаах",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (админ)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Админы агент",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Санах ой (админ)": {
+      "ai_memory": [
+        [
+          {
+            "node": "Админы агент",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_samples": {
+      "ai_tool": [
+        [
+          {
+            "node": "Админы агент",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_sample": {
+      "ai_tool": [
+        [
+          {
+            "node": "Админы агент",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_standards": {
+      "ai_tool": [
+        [
+          {
+            "node": "Админы агент",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_standards (хэрэглэгч)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Хэрэглэгчийн агент",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (хэрэглэгч)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Хэрэглэгчийн агент",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Санах ой (хэрэглэгч)": {
+      "ai_memory": [
+        [
+          {
+            "node": "Хэрэглэгчийн агент",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
