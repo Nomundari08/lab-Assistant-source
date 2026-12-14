@@ -10,7 +10,7 @@ services:
       NODE_ENV: production
       PORT: "3000"
       TRUST_PROXY: "1"
-      APP_URL: https://lab.${DOMAIN}
+      APP_URL: ${APP_URL:-https://lab.${DOMAIN}}
       PUBLIC_API_URL: http://lab:3000            # n8n-ийн агентууд дотоод сүлжээгээр хандана
       N8N_CHAT_WEBHOOK_URL: http://n8n:5678/webhook/lab-chatbot
       N8N_NOTIFY_WEBHOOK_URL: http://n8n:5678/webhook/lab-notify

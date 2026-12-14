@@ -32,7 +32,8 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 ## 3. Тохиргоо (өөрийн компьютер дээр)
 ```bash
 cp deploy/.env.example deploy/.env
-# deploy/.env дотор DOMAIN=таны-домэйн.mn, ACME_EMAIL=таны@имэйл
+# deploy/.env дотор DOMAIN=таны-домэйн.mn, ACME_EMAIL=таны@имэйл тохируулна.
+# Өөрийн сайтад тохирох APP_URL-ийг бас тохируулна.
 ```
 Сайтын `.env` автоматаар хуулагдана; серверийн хаягууд (`APP_URL`, n8n webhook г.м.) `docker-compose.yml`-д автоматаар тохирно.
 

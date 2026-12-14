@@ -3,7 +3,7 @@
 }
 
 # Лаб сайт
-lab.{$DOMAIN} {
+lab.{$DOMAIN}, lab-assistant-source.aidolab.mn {
 	encode gzip
 	reverse_proxy lab:3000
 }
