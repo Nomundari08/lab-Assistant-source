@@ -1056,6 +1056,12 @@ app.post('/api/n8n/notify-ack', n8nAuth, express.json(), (req, res) => {
 // ---------- Статик файл ----------
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html' }));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Олдсонгүй' }));
+app.get('*', (req, res, next) => {
+  if (!req.accepts('html')) return next();
+  res.sendFile(path.join(ROOT, 'public', 'index.html'), (err) => {
+    if (err) next(err);
+  });
+});
 
 app.use((err, _req, res, _next) => {
   const status = err.status || 500;
@@ -1065,4 +1071,4 @@ app.use((err, _req, res, _next) => {
 });
 
 initStandards();
-app.listen(PORT, () => console.log(`Лабораторийн систем: http://localhost:${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`Лабораторийн систем: http://localhost:${PORT}`));

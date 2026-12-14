@@ -30,7 +30,7 @@ echo "2/4 Код хуулж байна → $TARGET:$REMOTE_DIR"
 ssh "$TARGET" "mkdir -p $REMOTE_DIR/data $REMOTE_DIR/n8n-data"
 rsync -az --delete \
   --exclude node_modules --exclude .git --exclude data --exclude n8n-data \
-  --exclude '*.xlsx' --exclude index.html --exclude 'deploy/.env' \
+  --exclude '*.xlsx' --exclude 'deploy/.env' \
   ./ "$TARGET:$REMOTE_DIR/"
 rsync -az deploy/.env "$TARGET:$REMOTE_DIR/deploy/.env"
 rsync -az .env "$TARGET:$REMOTE_DIR/.env"
