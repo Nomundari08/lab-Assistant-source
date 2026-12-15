@@ -203,13 +203,17 @@ export function ensureAdmin() {
   const count = db.prepare(`SELECT COUNT(*) AS c FROM admins`).get().c;
   if (count > 0) return null;
   const username = process.env.ADMIN_USER || 'admin';
-  const password = process.env.ADMIN_PASSWORD || generateCode(10);
+  const configuredPassword = process.env.ADMIN_PASSWORD;
+  if (process.env.NODE_ENV === 'production' && !configuredPassword) {
+    throw new Error('ADMIN_PASSWORD is required to initialize the first administrator in production.');
+  }
+  const password = configuredPassword || generateCode(10);
   db.prepare(`INSERT INTO admins (username, pass_hash, full_name) VALUES (?, ?, ?)`).run(
     username,
     hashSecret(password),
     'Лабораторийн админ'
   );
-  return { username, password, generated: !process.env.ADMIN_PASSWORD };
+  return { username, password, generated: !configuredPassword };
 }
 
 export function transaction(fn) {

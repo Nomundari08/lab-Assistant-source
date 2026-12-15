@@ -28,8 +28,12 @@ if (admin) {
   console.log('\n==============================================');
   console.log(' Админ эрх үүслээ');
   console.log(`   Нэвтрэх нэр: ${admin.username}`);
-  console.log(`   Нууц үг:     ${admin.password}`);
-  if (admin.generated) console.log('   (Энэ нууц үгийг хадгалаад, нэвтэрсний дараа солино уу)');
+  if (admin.generated) {
+    console.log(`   Нууц үг:     ${admin.password}`);
+    console.log('   (Энэ нууц үгийг хадгалаад, нэвтэрсний дараа солино уу)');
+  } else {
+    console.log('   Нууц үгийг ADMIN_PASSWORD тохиргооноос авсан (логт хэвлээгүй).');
+  }
   console.log('==============================================\n');
 }
 if (db.prepare('SELECT COUNT(*) c FROM samples').get().c === 0) {

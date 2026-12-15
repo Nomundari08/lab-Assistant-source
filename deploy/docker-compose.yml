@@ -9,6 +9,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      DATA_DIR: /app/data
       TRUST_PROXY: "1"
       APP_URL: ${APP_URL:-https://lab.${DOMAIN}}
       PUBLIC_API_URL: http://lab:3000            # n8n-ийн агентууд дотоод сүлжээгээр хандана
