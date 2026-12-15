@@ -47,6 +47,37 @@ cp deploy/.env.example deploy/.env
 
 Production-ийн анхны асаалтаас өмнө `.env` файлд `ADMIN_USER` болон хүчтэй `ADMIN_PASSWORD` тохируулна. Нэвтрэх данснууд `DATA_DIR` дахь `lab.db`-д хадгалагддаг тул AidoLab зэрэг контейнер платформд `/app/data`-г persistent volume-д mount хийнэ. `ADMIN_PASSWORD` нь зөвхөн админ бүртгэлгүй шинэ DB-д хэрэглэгдэнэ; одоо байгаа DB-ийн нууц үгийг өөрчлөхгүй. SQLite файлыг local болон production хооронд солихын оронд production-ийн одоогийн DB-г хадгалж, алга болсон бол нөөцөөс сэргээнэ үү.
 
+### Production өгөгдөл шалгах, нууц үг шинэчлэх, backup/restore
+
+AidoLab-ийн **Environment variables / Secrets** тохиргоонд `ADMIN_USER`, `ADMIN_PASSWORD` (secret), `DATA_DIR=/app/data`, `NODE_ENV=production`, `PORT=3000` тохируулна. Эхний админ үүсэхэд `ADMIN_PASSWORD` шаардлагатай; DB-д админ байвал энэ хувьсагч нууц үгийг өөрчлөхгүй. `DATA_DIR` заасан яг тэр замд persistent volume mount хийж, контейнерийн `node` хэрэглэгч бичих эрхтэйг баталгаажуулна. Энэ repository AidoLab-ийн бодит volume тохиргоог өөрөө тогтоож чадахгүй.
+
+Compose ашигладаг сервер дээр, төслийн `deploy/` хавтаснаас:
+
+```bash
+docker compose exec lab npm run db:status
+docker compose exec -it lab npm run admin:reset-password
+```
+
+`db:status` нь зөвхөн DB зам, integrity болон хүснэгт тус бүрийн мөрийн тоог харуулна; нэвтрэх нэр, нууц үгийг харуулахгүй. Нууц үг шинэчлэх команд `ADMIN_USER`-ийг, байхгүй бол `admin` нэрийг сонгож зөвхөн байгаа админ мөрийг шинэчилнэ; интерактив терминал дээр нууц үгийг нууцалж асууна. Одоо байгаа админы нэр өөр бол аргумент болгон өгнө (`npm run admin:reset-password -- <username>`). Бүртгэл байхгүй бол шинээр админ үүсгэхгүй.
+
+Backup нь SQLite snapshot болон `secret.key`, upload, standards catalog, credential CSV зэрэг `DATA_DIR`-ийн бусад файлыг хамтад нь агуулна. Хэрэв `CODE_ENC_KEY` тохируулсан бол түүний утгыг backup-д бичихгүй; платформын secret store-д хадгалж, restore хийсний дараа ижил утгаар тохируулна. Backup файлд credential өгөгдөл агуулагдаж болох тул зөвхөн эрх нь хязгаарласан хамгаалалттай хадгалалтын хавтас ашиглана. Жишээ:
+
+```bash
+docker compose exec lab mkdir -p /tmp/lab-backups
+docker compose exec lab npm run db:backup -- /tmp/lab-backups/lab-20261215
+sudo install -d -m 700 /var/backups/lab-assistant
+docker cp "$(docker compose ps -q lab):/tmp/lab-backups/lab-20261215" /var/backups/lab-assistant/
+```
+
+Restore нь эх DB-г өөрчлөхгүй бөгөөд зөвхөн **байхгүй шинэ DATA_DIR** үүсгэнэ. Одоогийн DB-г хэвээр үлдээн, тусдаа замд сэргээж шалгасны дараа аппын `DATA_DIR` болон persistent volume mount-ыг шинэ замд шилжүүлнэ:
+
+```bash
+docker cp /var/backups/lab-assistant/lab-20261215 "$(docker compose ps -q lab):/tmp/lab-20261215"
+docker compose exec lab npm run db:restore -- /tmp/lab-20261215 /app/data/restored-20261215
+```
+
+Дээрх сэргээсэн замыг persistent volume-д хадгалж `DATA_DIR=/app/data/restored-20261215` болгон тохируулсны дараа аппыг асаана. Backup эсвэл restore destination өмнө нь байвал команд дарж бичихгүйгээр алдаа өгнө. Restore хийхийн өмнө maintenance window авч, аппын бичилтийг түр зогсоох нь зөв.
+
 > ⚠️ `--with-data` нь серверийн өгөгдлийг таны компьютерийн өгөгдлөөр **дарна**. Сервер ашиглалтад орсны дараа дахин бүү хэрэглэ.
 
 ## 5. Google-д шинэ хаяг нэмэх

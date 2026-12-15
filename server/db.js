@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { hashSecret } from './secrets.js';
+export { hashSecret, verifySecret } from './secrets.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(here, '..', 'data'));
@@ -149,22 +151,7 @@ export function setClientCode(clientId, code) {
   db.prepare('UPDATE clients SET code_hash = ?, code_enc = ? WHERE id = ?').run(hashCode(code), encryptCode(code), clientId);
 }
 
-// ---- Нууц үг / код хэшлэх ----
-// Админы нууц үг: N=16384. Санамсаргүй 8 тэмдэгттэй харилцагчийн код (~40 бит энтропи) + нэвтрэх
-// оролдлогын хязгаартай тул N=2048 хангалттай — олон зуун харилцагч импортлоход хурдан.
-export function hashSecret(secret, cost = 16384) {
-  const salt = crypto.randomBytes(16);
-  const key = crypto.scryptSync(String(secret), salt, 32, { N: cost });
-  return `${cost}:${salt.toString('hex')}:${key.toString('hex')}`;
-}
 export const hashCode = (code) => hashSecret(code, 2048);
-export function verifySecret(secret, stored) {
-  if (!stored) return false;
-  const parts = stored.split(':');
-  const [cost, saltHex, keyHex] = parts.length === 3 ? [Number(parts[0]), parts[1], parts[2]] : [16384, ...parts];
-  const key = crypto.scryptSync(String(secret), Buffer.from(saltHex, 'hex'), 32, { N: cost });
-  return crypto.timingSafeEqual(key, Buffer.from(keyHex, 'hex'));
-}
 
 // Андуурагдахгүй тэмдэгтүүдээс бүрдсэн 8 оронтой нэвтрэх код
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

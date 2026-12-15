@@ -8,6 +8,10 @@
     "start": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/index.js",
     "dev": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning --watch server/index.js",
     "import": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/import-cli.js",
+    "db:status": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/db-admin.js status",
+    "db:backup": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/db-admin.js backup",
+    "db:restore": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/db-admin.js restore",
+    "admin:reset-password": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/db-admin.js reset-admin-password",
     "n8n": "$HOME/n8n-local/n8n.sh start",
     "mail:test": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server/mail-test.js"
   },
