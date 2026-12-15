@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f3d1e">
+<title>Хилийн цэргийн лаборатори | Дээжийн бүртгэл ба хариу</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell hidden" id="shell">
+  <aside class="side">
+    <div class="brand"><img class="brand-logo" src="/logo.jpg" alt="Хил хамгаалах байгууллага"><div><strong>Хилийн цэргийн лаборатори</strong><small>Дээжийн бүртгэл · хариу · AI</small></div></div>
+    <div class="navlabel">Цэс</div>
+    <nav id="nav"></nav>
+    <div class="side-bottom">Хариуны албан ёсны дүгнэлтийг лаборатори баталгаажуулна. AI тайлбар нь туслах мэдээлэл.</div>
+  </aside>
+  <main class="workspace">
+    <header class="top">
+      <img class="top-logo" src="/logo.jpg" alt="Хил хамгаалах байгууллага">
+      <div class="crumb">Лаборатори <span style="color:#c3cadb">/</span> <b id="crumb"></b></div>
+      <div class="profile">
+        <div class="avatar" id="avatar"></div>
+        <div><b id="whoName"></b><small id="whoRole"></small></div>
+        <button class="btn ghost sm" id="logoutBtn">Гарах</button>
+      </div>
+    </header>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+
+<div class="login-screen" id="login">
+  <form class="login-box" id="loginForm">
+    <img class="login-logo" src="/logo.jpg" alt="Хил хамгаалах байгууллага">
+    <h1 class="login-title">Хилийн цэргийн лаборатори</h1>
+    <p class="login-sub">Лабораторийн шинжилгээний хариу</p>
+    <div class="login-art" id="loginArt"></div>
+    <div class="seg" id="roleSeg">
+      <button type="button" data-role="client" class="active">Хэрэглэгч</button>
+      <button type="button" data-role="admin">Админ</button>
+    </div>
+    <label class="uline"><span data-icon="user"></span><input id="lUser" autocomplete="username" required placeholder="Нэвтрэх нэр (жишээ: lab0012)" aria-label="Нэвтрэх нэр"></label>
+    <label class="uline"><span data-icon="lock"></span><input id="lCode" type="password" autocomplete="current-password" required placeholder="Нэвтрэх код" aria-label="Нэвтрэх код"></label>
+    <div class="err hidden" id="loginErr"></div>
+    <button class="btn big">Нэвтрэх</button>
+    <div class="login-foot">Нэвтрэх нэр, кодыг лабораториос авна</div>
+  </form>
+</div>
+
+<div class="modal-back" id="modal"><div class="modal" id="modalBody"></div></div>
+<div class="toast" id="toast"></div>
+<div class="tip hidden" id="tip"></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
